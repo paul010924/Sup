@@ -1,6 +1,6 @@
 {
-  "name": "파운드 kg 변환기",
-  "short_name": "lb→kg",
+  "name": "support",
+  "short_name": "support",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
