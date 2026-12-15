@@ -53,6 +53,8 @@ button{font:700 16px system-ui,sans-serif;min-height:44px;padding:0 16px;border-
 .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .bar .back{margin:-8px 0 0 -6px}
 .danger{border-color:transparent;background:none;color:var(--red)}
+.title{display:block;width:100%;margin-bottom:10px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 22px/1.3 system-ui,-apple-system,sans-serif}
+.title:focus{outline:none;border-color:var(--ink)}
 textarea{display:block;width:100%;min-height:40vh;resize:none;overflow:hidden;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 17px/1.6 system-ui,-apple-system,sans-serif}
 textarea:focus{outline:none;border-color:var(--ink)}
 .tools{display:flex;gap:8px;margin-top:12px}
@@ -93,6 +95,7 @@ textarea:focus{outline:none;border-color:var(--ink)}
   </section>
   <section id="editView" hidden>
     <div class="bar"><button id="toList" class="back" type="button">← 목록</button><button id="delMemo" class="danger" type="button">삭제</button></div>
+    <input id="title" class="title" type="text" placeholder="제목" aria-label="메모 제목" autocomplete="off" enterkeyhint="next">
     <textarea id="text" placeholder="메모를 입력하세요" aria-label="메모 내용"></textarea>
     <div class="tools">
       <label class="pick">사진 추가<input id="file" type="file" accept="image/*" multiple></label>
@@ -204,8 +207,9 @@ const dbDel=id=>tx('readwrite',s=>s.delete(id));
 let cur=null,dirty=false,saveTimer=null,fromList=false,urls=[];
 function freeUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
 function blobUrl(b){const u=URL.createObjectURL(b);urls.push(u);return u;}
-const isEmpty=m=>!m.text.trim()&&!m.images.length;
+const isEmpty=m=>!(m.title||'').trim()&&!m.text.trim()&&!m.images.length;
 const firstLine=m=>m.text.split('\n').map(s=>s.trim()).find(Boolean)||'';
+const titleOf=m=>(m.title||'').trim()||firstLine(m)||'사진 메모';
 function when(ts){
   const d=new Date(ts),o={month:'long',day:'numeric',hour:'numeric',minute:'2-digit'};
   if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';
@@ -248,7 +252,7 @@ async function showList(){
     const b=document.createElement('button');b.type='button';
     b.addEventListener('click',()=>{fromList=true;location.hash='m/'+encodeURIComponent(m.id);});
     const box=document.createElement('span');box.className='txt';
-    const t=document.createElement('span');t.className='t';t.textContent=firstLine(m)||'사진 메모';
+    const t=document.createElement('span');t.className='t';t.textContent=titleOf(m);
     const d=document.createElement('span');d.className='d';d.textContent=when(m.updated)+(m.images.length?' · 사진 '+m.images.length+'장':'');
     box.append(t,d);b.append(box);
     if(m.images.length){const im=document.createElement('img');im.src=blobUrl(m.images[0]);im.alt='';b.append(im);}
@@ -259,11 +263,12 @@ async function showList(){
 }
 function showEditor(m){
   cur=m;
+  $('title').value=m.title||'';
   $('text').value=m.text;
   $('listView').hidden=true;$('editView').hidden=false;
   autosize();drawImgs();
   window.scrollTo(0,0);
-  if(isEmpty(m))$('text').focus();
+  if(isEmpty(m))$('title').focus();
 }
 function drawImgs(){
   freeUrls();
@@ -282,7 +287,7 @@ function goList(){if(fromList)history.back();else{history.replaceState(null,'',l
 
 $('newBtn').addEventListener('click',()=>{
   const now=Date.now();
-  cur={id:now.toString(36)+Math.random().toString(36).slice(2,7),text:'',images:[],created:now,updated:now};
+  cur={id:now.toString(36)+Math.random().toString(36).slice(2,7),title:'',text:'',images:[],created:now,updated:now};
   dirty=false;fromList=true;location.hash='m/'+cur.id;
 });
 $('toList').addEventListener('click',goList);
@@ -292,6 +297,8 @@ $('delMemo').addEventListener('click',async()=>{
   await dbDel(id).catch(()=>{});
   goList();
 });
+$('title').addEventListener('input',()=>{cur.title=$('title').value;dirty=true;save();});
+$('title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('text').focus();}});
 $('text').addEventListener('input',()=>{cur.text=$('text').value;dirty=true;autosize();save();});
 
 /* ---------- 사진 ---------- */
