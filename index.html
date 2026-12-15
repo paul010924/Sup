@@ -39,7 +39,14 @@ h1{font-size:32px;line-height:1.05;margin:4px 0 20px;font-weight:800;-webkit-use
 <script>
 // 숨은 메모: 제목을 누르면 비밀번호 화면으로
 document.getElementById('ttl').addEventListener('click',()=>{location.href='memo.html';});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// 새 버전이 올라오면 화면을 한 번 새로고침하고, 앱 화면이 다시 보일 때마다 새 버전이 있는지 확인함
+if('serviceWorker' in navigator){
+  const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||reloading)return;reloading=true;location.reload();});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>

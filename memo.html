@@ -353,7 +353,18 @@ window.addEventListener('pagehide',()=>{flush();});
 window.addEventListener('pageshow',e=>{if(e.persisted)showLock();});
 
 showLock();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+// 새 버전이 올라오면 쓰던 메모를 저장한 뒤 화면을 한 번 새로고침함
+if('serviceWorker' in navigator){
+  const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',async()=>{
+    if(!hadSW||reloading)return;reloading=true;
+    try{await flush();}catch(e){}
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
+  }).catch(()=>{});
+}
 }
 </script>
 </body>
