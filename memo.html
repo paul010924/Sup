@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="support">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5a6470,#9aa5b1);--line:light-dark(#e3e7ec,#2c3742);--card:light-dark(#f4f6f8,#1a2129);--red:light-dark(#c62828,#ff6b6b);--black:#101418;--yellow:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800}
+button{font:700 16px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 0 -6px;padding:0 6px;border:0;background:none;color:var(--ink);font:700 16px system-ui,sans-serif;text-decoration:none}
+.primary{background:var(--yellow);color:var(--black);border-color:var(--yellow)}
+
+/* 잠금 화면 */
+.lock{position:fixed;inset:0;z-index:10;overflow:auto;background:var(--black);color:var(--yellow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:calc(56px + env(safe-area-inset-top)) 24px calc(64px + env(safe-area-inset-bottom))}
+.lock .change{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;background:none;color:var(--yellow);font-size:14px;padding:0 8px}
+.lock .back{position:absolute;top:calc(10px + env(safe-area-inset-top));left:16px;margin:0;color:var(--yellow)}
+.lockTitle{font-size:28px;font-weight:800}
+.msg{margin:0;min-height:26px;font-weight:700;text-align:center}
+.dots{display:flex;gap:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--yellow)}
+.dots i.on{background:var(--yellow)}
+.dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@media (prefers-reduced-motion:reduce){.dots.shake{animation:none}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 24px}
+.pad button{width:76px;height:76px;padding:0;border-radius:50%;border:2px solid #3a4652;background:transparent;color:var(--yellow);font:700 28px system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.pad button:active{background:var(--yellow);color:var(--black)}
+.pad .fn{border-color:transparent;font-size:24px}
+
+/* 메모 목록 */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list button{width:100%;display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.list .txt{flex:1;display:flex;flex-direction:column}
+.list .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .d{font-size:13px;font-weight:500;color:var(--mute)}
+.list img{flex:none;width:52px;height:52px;border-radius:10px;object-fit:cover}
+.empty{margin:48px 0;text-align:center;color:var(--mute)}
+
+/* 메모 편집 */
+.bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bar .back{margin:-8px 0 0 -6px}
+.danger{border-color:transparent;background:none;color:var(--red)}
+textarea{display:block;width:100%;min-height:40vh;resize:none;overflow:hidden;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:400 17px/1.6 system-ui,-apple-system,sans-serif}
+textarea:focus{outline:none;border-color:var(--ink)}
+.tools{display:flex;gap:8px;margin-top:12px}
+.tools>*{flex:1}
+.pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);font-weight:700;cursor:pointer}
+.pick:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.imgs{display:grid;gap:10px;margin-top:12px}
+.img{position:relative}
+.img img{display:block;width:100%;height:auto;border-radius:12px}
+.img button{position:absolute;top:8px;right:8px;width:44px;padding:0;border:0;border-radius:50%;background:rgba(16,20,24,.72);color:#fff;font-size:18px}
+.meta{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:20;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;border:1px solid #3a4652;background:var(--black);color:var(--yellow);font-size:14px;font-weight:700}
+</style>
+</head>
+<body>
+
+<div id="lock" class="lock">
+  <a class="back" href="./">← 홈</a>
+  <div class="lockTitle">Memo</div>
+  <p id="lockMsg" class="msg" aria-live="polite"></p>
+  <div id="dots" class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="pad" class="pad">
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+    <span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" class="fn" aria-label="한 글자 지우기">⌫</button>
+  </div>
+  <button id="changeBtn" class="change" type="button">비밀번호 변경</button>
+</div>
+
+<main id="app" hidden>
+  <section id="listView">
+    <a class="back" href="./">← 홈</a>
+    <div class="head"><h1>Memo</h1><button id="newBtn" class="primary" type="button">+ 새 메모</button></div>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty">아직 메모가 없어요.</p>
+  </section>
+  <section id="editView" hidden>
+    <div class="bar"><button id="toList" class="back" type="button">← 목록</button><button id="delMemo" class="danger" type="button">삭제</button></div>
+    <textarea id="text" placeholder="메모를 입력하세요" aria-label="메모 내용"></textarea>
+    <div class="tools">
+      <label class="pick">사진 추가<input id="file" type="file" accept="image/*" multiple></label>
+      <button id="pasteBtn" type="button">사진 붙여넣기</button>
+    </div>
+    <div id="imgs" class="imgs"></div>
+    <p id="meta" class="meta"></p>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PIN_KEY='memo-pin';      // 이 폰에만 저장되는 비밀번호(해시)
+const RELOCK_MS=60*1000;       // 앱을 1분 넘게 벗어나면 다시 잠금
+
+/* ---------- 알림 ---------- */
+let toastTimer;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true;},2500);}
+
+/* ---------- 비밀번호 ---------- */
+const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function hashPin(pin,salt){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin)));}
+function loadPin(){try{return JSON.parse(localStorage.getItem(PIN_KEY));}catch(e){return null;}}
+
+let mode='check',entry='',firstPin='',busy=false;
+function lockMsg(t){$('lockMsg').textContent=t;}
+function drawDots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<entry.length));}
+function showLock(){
+  mode=loadPin()?'check':'new';entry='';firstPin='';
+  lockMsg(mode==='check'?'비밀번호를 입력하세요':'새 비밀번호 4자리를 정하세요');
+  $('changeBtn').hidden=mode!=='check';$('changeBtn').textContent='비밀번호 변경';
+  drawDots();
+  $('app').hidden=true;$('lock').hidden=false;
+}
+function fail(t){
+  const d=$('dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');
+  if(navigator.vibrate)navigator.vibrate(120);
+  entry='';drawDots();lockMsg(t);
+}
+async function submit(){
+  if(mode==='old'){
+    const saved=loadPin();
+    if(saved&&await hashPin(entry,saved.salt)===saved.hash){mode='new';entry='';drawDots();lockMsg('새 비밀번호 4자리를 정하세요');}
+    else fail('현재 비밀번호가 틀렸어요');
+    return;
+  }
+  if(mode==='new'){firstPin=entry;entry='';mode='confirm';drawDots();lockMsg('확인을 위해 한 번 더 입력하세요');return;}
+  if(mode==='confirm'){
+    if(entry!==firstPin){mode='new';firstPin='';fail('서로 달라요. 새 비밀번호를 다시 정하세요');return;}
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(PIN_KEY,JSON.stringify({salt,hash:await hashPin(entry,salt)}));
+    unlock();return;
+  }
+  const saved=loadPin();
+  if(saved&&await hashPin(entry,saved.salt)===saved.hash)unlock();
+  else fail('비밀번호가 틀렸어요');
+}
+async function press(k){
+  if(busy||$('lock').hidden)return;
+  if(k==='del'){entry=entry.slice(0,-1);drawDots();return;}
+  if(entry.length>=4)return;
+  entry+=k;drawDots();
+  if(entry.length<4)return;
+  busy=true;
+  try{await new Promise(r=>setTimeout(r,120));await submit();}
+  catch(e){entry='';drawDots();lockMsg('이 주소에서는 비밀번호를 확인할 수 없어요');}
+  finally{busy=false;}
+}
+function unlock(){
+  entry='';firstPin='';
+  $('lock').hidden=true;$('app').hidden=false;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  route();
+}
+// 비밀번호 변경: 현재 비밀번호 확인 → 새 비밀번호 → 한 번 더. 다시 누르면 취소
+$('changeBtn').addEventListener('click',()=>{
+  if(busy)return;
+  if(mode!=='check'){showLock();return;}
+  mode='old';entry='';drawDots();
+  lockMsg('현재 비밀번호를 입력하세요');
+  $('changeBtn').textContent='취소';
+});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)press(b.dataset.k);});
+document.addEventListener('keydown',e=>{
+  if($('lock').hidden)return;
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace')press('del');
+});
+
+/* ---------- 저장소 (이 폰의 IndexedDB) ---------- */
+const dbReady=new Promise((res,rej)=>{
+  const r=indexedDB.open('supporter-memo',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('memos',{keyPath:'id'});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+});
+function tx(rw,fn){return dbReady.then(db=>new Promise((res,rej)=>{
+  const t=db.transaction('memos',rw);const req=fn(t.objectStore('memos'));
+  t.oncomplete=()=>res(req.result);t.onerror=t.onabort=()=>rej(t.error);
+}));}
+const dbAll=()=>tx('readonly',s=>s.getAll());
+const dbGet=id=>tx('readonly',s=>s.get(id));
+const dbPut=m=>tx('readwrite',s=>s.put(m));
+const dbDel=id=>tx('readwrite',s=>s.delete(id));
+
+/* ---------- 화면 전환 ---------- */
+let cur=null,dirty=false,saveTimer=null,fromList=false,urls=[];
+function freeUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
+function blobUrl(b){const u=URL.createObjectURL(b);urls.push(u);return u;}
+const isEmpty=m=>!m.text.trim()&&!m.images.length;
+const firstLine=m=>m.text.split('\n').map(s=>s.trim()).find(Boolean)||'';
+function when(ts){
+  const d=new Date(ts),o={month:'long',day:'numeric',hour:'numeric',minute:'2-digit'};
+  if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';
+  return d.toLocaleString('ko-KR',o);
+}
+
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,400);}
+async function flush(){
+  clearTimeout(saveTimer);saveTimer=null;
+  if(!cur||!dirty||isEmpty(cur))return;
+  dirty=false;cur.updated=Date.now();
+  try{await dbPut(cur);}catch(e){dirty=true;toast('저장하지 못했어요. 저장 공간을 확인해 주세요');}
+}
+async function closeEditor(){
+  if(!cur)return;
+  await flush();
+  if(isEmpty(cur))await dbDel(cur.id).catch(()=>{});
+  cur=null;dirty=false;
+}
+async function route(){
+  if(!$('lock').hidden)return;
+  const m=location.hash.match(/^#m\/(.+)$/);
+  const id=m&&decodeURIComponent(m[1]);
+  if(cur&&cur.id!==id)await closeEditor();
+  if(id){
+    const memo=cur&&cur.id===id?cur:await dbGet(id);
+    if(memo){showEditor(memo);return;}
+    history.replaceState(null,'',location.pathname);
+  }
+  showList();
+}
+window.addEventListener('hashchange',route);
+
+async function showList(){
+  fromList=false;
+  const all=(await dbAll()).sort((a,b)=>b.updated-a.updated);
+  freeUrls();
+  const ul=$('list');ul.textContent='';
+  for(const m of all){
+    const b=document.createElement('button');b.type='button';
+    b.addEventListener('click',()=>{fromList=true;location.hash='m/'+encodeURIComponent(m.id);});
+    const box=document.createElement('span');box.className='txt';
+    const t=document.createElement('span');t.className='t';t.textContent=firstLine(m)||'사진 메모';
+    const d=document.createElement('span');d.className='d';d.textContent=when(m.updated)+(m.images.length?' · 사진 '+m.images.length+'장':'');
+    box.append(t,d);b.append(box);
+    if(m.images.length){const im=document.createElement('img');im.src=blobUrl(m.images[0]);im.alt='';b.append(im);}
+    const li=document.createElement('li');li.append(b);ul.append(li);
+  }
+  $('empty').hidden=all.length>0;
+  $('editView').hidden=true;$('listView').hidden=false;
+}
+function showEditor(m){
+  cur=m;
+  $('text').value=m.text;
+  $('listView').hidden=true;$('editView').hidden=false;
+  autosize();drawImgs();
+  window.scrollTo(0,0);
+  if(isEmpty(m))$('text').focus();
+}
+function drawImgs(){
+  freeUrls();
+  const box=$('imgs');box.textContent='';
+  cur.images.forEach((blob,i)=>{
+    const w=document.createElement('div');w.className='img';
+    const im=document.createElement('img');im.src=blobUrl(blob);im.alt='사진 '+(i+1);
+    const x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','사진 '+(i+1)+' 지우기');
+    x.addEventListener('click',()=>{if(!confirm('이 사진을 지울까요?'))return;cur.images.splice(i,1);dirty=true;drawImgs();save();});
+    w.append(im,x);box.append(w);
+  });
+  $('meta').textContent=cur.created?'처음 쓴 날: '+when(cur.created):'';
+}
+function autosize(){const t=$('text');t.style.height='auto';t.style.height=t.scrollHeight+'px';}
+function goList(){if(fromList)history.back();else{history.replaceState(null,'',location.pathname);route();}}
+
+$('newBtn').addEventListener('click',()=>{
+  const now=Date.now();
+  cur={id:now.toString(36)+Math.random().toString(36).slice(2,7),text:'',images:[],created:now,updated:now};
+  dirty=false;fromList=true;location.hash='m/'+cur.id;
+});
+$('toList').addEventListener('click',goList);
+$('delMemo').addEventListener('click',async()=>{
+  if(!confirm('이 메모를 지울까요? 지우면 되돌릴 수 없어요.'))return;
+  const id=cur.id;cur=null;dirty=false;clearTimeout(saveTimer);
+  await dbDel(id).catch(()=>{});
+  goList();
+});
+$('text').addEventListener('input',()=>{cur.text=$('text').value;dirty=true;autosize();save();});
+
+/* ---------- 사진 ---------- */
+function loadImage(file){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);res(im);};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'));};
+  im.src=u;
+});}
+// 큰 사진은 긴 쪽 2048px로 줄여서 저장 공간을 아낌
+async function shrink(file){
+  const im=await loadImage(file),w=im.naturalWidth,h=im.naturalHeight;
+  const s=Math.min(1,2048/Math.max(w,h));
+  if(s===1&&file.size<1.5e6)return file;
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.88));
+}
+async function addImages(files){
+  const list=[...files].filter(f=>f.type&&f.type.startsWith('image/'));
+  if(!list.length||!cur)return false;
+  let failed=0;
+  for(const f of list){try{cur.images.push(await shrink(f));}catch(e){failed++;}}
+  if(failed)toast('사진 '+failed+'장을 읽지 못했어요');
+  dirty=true;drawImgs();await flush();
+  return true;
+}
+$('file').addEventListener('change',async e=>{await addImages(e.target.files);e.target.value='';});
+document.addEventListener('paste',e=>{
+  if(!cur||$('editView').hidden||!$('lock').hidden)return;
+  const files=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>f.type.startsWith('image/'));
+  if(!files.length)return;
+  e.preventDefault();addImages(files);
+});
+$('pasteBtn').addEventListener('click',async()=>{
+  if(!navigator.clipboard||!navigator.clipboard.read){toast('이 브라우저에서는 쓸 수 없어요. 사진 추가를 이용해 주세요');return;}
+  try{
+    const items=await navigator.clipboard.read(),blobs=[];
+    for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t)blobs.push(await it.getType(t));}
+    if(!blobs.length){toast('복사한 사진이 없어요');return;}
+    await addImages(blobs);
+  }catch(e){toast('클립보드를 읽지 못했어요');}
+});
+
+/* ---------- 잠금 유지 ---------- */
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();flush();}
+  else if($('lock').hidden&&Date.now()-hiddenAt>RELOCK_MS)showLock();
+});
+window.addEventListener('pagehide',()=>{flush();});
+window.addEventListener('pageshow',e=>{if(e.persisted)showLock();});
+
+showLock();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
